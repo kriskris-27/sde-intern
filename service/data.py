@@ -1,8 +1,12 @@
 import json
+import os
 from pathlib import Path
 
 # The data folder sits inside the nested sde-intern-take-home-main folder
-DATA_DIR = Path(__file__).resolve().parent.parent / "sde-intern-take-home-main" / "data"
+DATA_DIR = Path(os.environ.get(
+    "ALCOVIA_DATA_DIR",
+    Path(__file__).resolve().parent.parent / "sde-intern-take-home-main" / "data",
+))
 
 FILES = {
     "students": "students.json",

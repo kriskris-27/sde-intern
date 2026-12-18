@@ -61,3 +61,11 @@ def test_unknown_role_is_invalid():
         assert False, "should have been invalid_request"
     except ToolError as e:
         assert e.code == "invalid_request"
+
+
+def test_punctuation_in_query_still_matches():
+    assert "F018" in ids(search_faqs(d, "P001", "parent", {"query": "refund?"}))
+
+
+def test_lowercase_caller_id_works_for_faqs():
+    assert "F018" in ids(search_faqs(d, "p001", "parent", {"query": "refund"}))

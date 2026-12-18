@@ -46,8 +46,9 @@ async def call_tool(tool_name: str, request: Request):
     role = body.get("role")
     args = body.get("args", {})
 
-    if not isinstance(caller_id, str) or not isinstance(role, str):
-        return fail("invalid_request", "caller_id and role must be strings.")
+    if (not isinstance(caller_id, str) or not isinstance(role, str)
+            or not caller_id.strip() or not role.strip()):
+        return fail("invalid_request", "caller_id and role must be non-empty strings.")
     if not isinstance(args, dict):
         return fail("invalid_request", "args must be an object.")
 

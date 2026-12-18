@@ -1,3 +1,5 @@
+import re
+
 # Which audience values each role may see
 VISIBLE_AUDIENCES = {
     "teen": {"all"},
@@ -22,9 +24,9 @@ def visible_faqs(faqs, role):
 
 
 def search(faqs, role, query):
-    # Visible entries sharing at least one word with the query, best match first
+    # Split on anything that is not a letter or digit, so "refund?" becomes "refund"
     words = set()
-    for word in query.lower().split():
+    for word in re.findall(r"[a-z0-9]+", query.lower()):
         if len(word) > 2:
             words.add(word)
 

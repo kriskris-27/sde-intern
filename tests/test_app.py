@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from service import actions_log
 from service.app import app, TOOLS, ToolError
 
 client = TestClient(app)
@@ -39,3 +40,27 @@ def test_tool_error_becomes_envelope(monkeypatch):
 def test_reset_ok():
     r = client.post("/reset")
     assert r.json() == {"ok": True, "data": {"reset": True}}
+
+
+def test_blank_caller_is_invalid():
+    r = client.post("/tools/search_faqs",
+                    json={"caller_id": "   ", "role": "parent", "args": {"query": "refund"}})
+    assert r.json()["error"]["code"] == "invalid_request"
+
+
+def test_reset_restores_session_and_clears_log(tmp_path, monkeypatch):
+    monkeypatch.setattr(actions_log, "LOG_PATH", tmp_path / "log.jsonl")
+    client.post("/reset")
+
+    client.post("/tools/reschedule_session", json={
+        "caller_id": "ST001", "role": "teen",
+        "args": {"session_id": "S001", "new_datetime": "2026-12-25T18:00:00+05:30"}})
+    assert actions_log.LOG_PATH.exists()
+
+    client.post("/reset")
+    assert not actions_log.LOG_PATH.exists()
+
+    r = client.post("/tools/list_sessions", json={
+        "caller_id": "ST001", "role": "teen",
+        "args": {"student_id": "ST001", "status": "upcoming"}})
+    assert r.json()["data"]["sessions"][0]["start"] == "2026-12-22T18:00:00+05:30"

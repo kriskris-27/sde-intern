@@ -39,7 +39,8 @@ def check_student(data, caller_id, role, student_id):
 
 def check_caller(data, caller_id, role):
     # The caller must be a real person with this role.
-    # Needed for FAQs, where role alone decides visibility.
+    # Normalize the ID the same way can_access does.
+    caller_id = caller_id.strip().upper()
     table_name, id_field = {
         "teen": ("students", "student_id"),
         "parent": ("parents", "parent_id"),
