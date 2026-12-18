@@ -19,6 +19,9 @@ TOOLS = {}
 TOOLS.update({
     "list_students": tools.list_students,
     "get_roadmap": tools.get_roadmap,
+    "list_sessions": tools.list_sessions,
+    "get_progress": tools.get_progress,
+    "search_faqs": tools.search_faqs,
 })
 
 def ok(data):
