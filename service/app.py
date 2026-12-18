@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-
+from service import tools
+from service.errors import ToolError
 from service.data import load_all
 
 app = FastAPI()
@@ -15,14 +16,10 @@ state = {"data": load_all()}
 # Tool name -> function(data, caller_id, role, args). Filled in step by step.
 TOOLS = {}
 
-
-class ToolError(Exception):
-    # Raise this inside a tool to return an error envelope
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-
+TOOLS.update({
+    "list_students": tools.list_students,
+    "get_roadmap": tools.get_roadmap,
+})
 
 def ok(data):
     return {"ok": True, "data": data}
