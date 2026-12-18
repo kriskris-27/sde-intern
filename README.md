@@ -7,7 +7,7 @@ what each caller may see or do, and records every action.
 ## Run it
 
 ```
-pip install fastapi httpx pytest
+pip install fastapi uvicorn httpx pytest
 uvicorn service.app:app --reload
 ```
 
@@ -27,7 +27,7 @@ Reset data and clear the action log: `POST /reset`.
 ## Test it
 
 ```
-pytest -q
+python -m pytest -q
 ```
 
 87 tests cover access rules, data cleaning, every tool, refusal paths, `/reset`, and tool descriptions.
