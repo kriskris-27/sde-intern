@@ -121,3 +121,29 @@ def test_success_writes_one_log_line(d):
 def test_lowercase_session_id_accepted(d):
     r = reschedule_session(d, "ST001", "teen", {"session_id": "s001", "new_datetime": NEW})
     assert r["session"]["session_id"] == "S001"
+
+
+def test_same_reschedule_twice_logs_once(d):
+    args = {"session_id": "S001", "new_datetime": NEW}
+    reschedule_session(d, "ST001", "teen", args)
+    reschedule_session(d, "ST001", "teen", args)
+    lines = actions_log.LOG_PATH.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+
+
+def test_paused_student_session_cannot_move(d):
+    d["students"][0]["status"] = "paused"  # ST001 is first in the list
+    refused(lambda: reschedule_session(d, "ST001", "teen",
+            {"session_id": "S001", "new_datetime": NEW}), "invalid_request")
+
+
+def test_log_failure_leaves_session_unchanged(d, monkeypatch):
+    def broken(entry):
+        raise OSError("disk full")
+    monkeypatch.setattr(actions_log, "append", broken)
+    before = session(d, "S001")["start"]
+    try:
+        reschedule_session(d, "ST001", "teen", {"session_id": "S001", "new_datetime": NEW})
+    except OSError:
+        pass
+    assert session(d, "S001")["start"] == before

@@ -14,15 +14,22 @@ uvicorn service.app:app --reload
 Open `http://127.0.0.1:8000/docs` for the routes, or `http://127.0.0.1:8000/tools`
 for the tool descriptions.
 
-Call a tool:
+Call tools:
 
-```
+```bash
+# List students a parent can act for
 curl -X POST http://127.0.0.1:8000/tools/list_students \
   -H "Content-Type: application/json" \
   -d '{"caller_id":"P001","role":"parent","args":{}}'
-```
 
-Reset data and clear the action log: `POST /reset`.
+# Reschedule an upcoming session
+curl -X POST http://127.0.0.1:8000/tools/reschedule_session \
+  -H "Content-Type: application/json" \
+  -d '{"caller_id":"ST001","role":"teen","args":{"session_id":"S001","new_datetime":"2026-12-25T18:00:00+05:30"}}'
+
+# Reset data and clear actions_log.jsonl
+curl -X POST http://127.0.0.1:8000/reset
+```
 
 ## Test it
 
@@ -30,7 +37,7 @@ Reset data and clear the action log: `POST /reset`.
 python -m pytest -q
 ```
 
-87 tests cover access rules, data cleaning, every tool, refusal paths, `/reset`, and tool descriptions.
+92 tests cover access rules, data cleaning, every tool, refusal paths, `/reset`, and tool descriptions.
 
 ## How access works
 
@@ -82,3 +89,5 @@ record, never from the caller's arguments. Tool handlers are split into
   A restart reloads the original data, so changes survive only until `/reset` or
   restart. A real system would use a database.
 - Deduplication and the newest-entry rule match on exact question text.
+- `reschedule_session` writes the log before updating in-memory state (not a database transaction).
+- Duplicate escalations match on `(student_id, reason)`, not `summary`.

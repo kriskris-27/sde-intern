@@ -38,6 +38,11 @@ def reschedule_session(data, caller_id, role, args):
     # The student comes from the session record, never from the caller's args
     check_student(data, caller_id, role, session["student_id"])
 
+    student = find_by_id(data["students"], "student_id", session["student_id"])
+    if student["status"] != "active":
+        raise ToolError("invalid_request",
+                        "This student is paused, so the session cannot be moved. Ask a coach.")
+
     now = now_ist(data)
     if session["status"] != "scheduled":
         raise ToolError("invalid_request",
@@ -47,10 +52,14 @@ def reschedule_session(data, caller_id, role, args):
     if new_start <= now:
         raise ToolError("invalid_request", "'new_datetime' must be in the future.")
 
-    # Every check has passed. Only now change the record and log it.
-    old_start = session["start"]
-    session["start"] = new_start.isoformat()
+    response = {"session": format_session(session, start_iso=new_start.isoformat())}
 
+    # Already at this time: nothing to change, nothing to log
+    if to_ist(session["start"]) == new_start:
+        return response
+
+    # Write the log first. If it fails, the session is left unchanged.
+    old_start = session["start"]
     actions_log.append({
         "at": now.isoformat(),
         "caller_id": caller_id,
@@ -58,10 +67,11 @@ def reschedule_session(data, caller_id, role, args):
         "tool": "reschedule_session",
         "args": args,
         "result": {"session_id": session_id, "old_start": old_start,
-                   "new_start": session["start"]},
+                   "new_start": new_start.isoformat()},
     })
 
-    return {"session": format_session(session)}
+    session["start"] = new_start.isoformat()
+    return response
 
 
 def escalate_to_coach(data, caller_id, role, args):
@@ -70,6 +80,12 @@ def escalate_to_coach(data, caller_id, role, args):
     check_student(data, caller_id, role, student_id)
     reason = require_text(args, "reason")
     summary = require_text(args, "summary")
+
+    # Same student and reason already open: return the existing task
+    for existing in data["tasks"]:
+        if existing["student_id"] == student_id and existing["reason"] == reason:
+            return {"task": {"task_id": existing["task_id"], "student_id": student_id,
+                             "coach_id": existing["coach_id"], "reason": reason}}
 
     # The coach comes from the student's record, never from the caller
     student = find_by_id(data["students"], "student_id", student_id)
@@ -93,6 +109,13 @@ def log_feedback(data, caller_id, role, args):
     student_id = require_id(args, "student_id")
     check_student(data, caller_id, role, student_id)
     text = require_text(args, "text")
+
+    # Same caller, same student, same text: return the existing entry
+    for existing in data["feedback"]:
+        if (existing["student_id"] == student_id
+                and existing["text"] == text
+                and existing["created_by"] == caller_id):
+            return {"feedback": {"feedback_id": existing["feedback_id"], "student_id": student_id}}
 
     now = now_ist(data).isoformat()
     entry = {"feedback_id": f"FB-{len(data['feedback']) + 1:04d}", "student_id": student_id,

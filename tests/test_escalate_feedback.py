@@ -68,9 +68,10 @@ def test_too_long_summary_is_invalid(d):
 
 
 def test_task_ids_are_unique(d):
-    args = {"student_id": "ST001", "reason": "x", "summary": "x"}
-    a = escalate_to_coach(d, "P001", "parent", args)["task"]["task_id"]
-    b = escalate_to_coach(d, "P001", "parent", args)["task"]["task_id"]
+    a = escalate_to_coach(d, "P001", "parent",
+                          {"student_id": "ST001", "reason": "x", "summary": "x"})["task"]["task_id"]
+    b = escalate_to_coach(d, "P001", "parent",
+                          {"student_id": "ST001", "reason": "y", "summary": "x"})["task"]["task_id"]
     assert a != b
 
 
@@ -100,3 +101,19 @@ def test_injection_in_feedback_is_stored_as_text_only(d):
     assert d["feedback"][-1]["text"] == attack
     after = json.dumps(list_sessions(d, "ST001", "teen", {"student_id": "ST001"}))
     assert before == after  # nothing was rescheduled
+
+
+def test_repeat_escalation_returns_same_task(d):
+    args = {"student_id": "ST001", "reason": "mentor_change", "summary": "Timing clash."}
+    a = escalate_to_coach(d, "P001", "parent", args)["task"]["task_id"]
+    b = escalate_to_coach(d, "P001", "parent", args)["task"]["task_id"]
+    assert a == b
+    assert len(d["tasks"]) == 1
+
+
+def test_repeat_feedback_stored_once(d):
+    args = {"student_id": "ST010", "text": "Too fast."}
+    a = log_feedback(d, "ST010", "teen", args)["feedback"]["feedback_id"]
+    b = log_feedback(d, "ST010", "teen", args)["feedback"]["feedback_id"]
+    assert a == b
+    assert len(d["feedback"]) == 1
