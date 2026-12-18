@@ -1,8 +1,8 @@
 # Alcovia Tool Service
 
 A FastAPI service exposing eight tools for the Alcovia assistant. It reads the
-data in `sde-intern-take-home-main/data/` (or `ALCOVIA_DATA_DIR` if set), decides
-what each caller may see or do, and records every action.
+data in `data/` (or `ALCOVIA_DATA_DIR` if set), decides what each caller may see
+or do, and records every action.
 
 ## Run it
 
@@ -34,7 +34,8 @@ python -m pytest -q
 
 ## How access works
 
-Every student-scoped tool runs one rule (`service/access.py`) before doing anything:
+Every student-scoped tool runs one rule (`service/access.py` via `check_student`
+and `check_caller` in `service/tool_helpers.py`) before doing anything:
 
 - **Teen:** the caller is a real student and asks only about themselves.
 - **Parent:** the caller is a real parent and the student is in their `student_ids`.
@@ -42,7 +43,9 @@ Every student-scoped tool runs one rule (`service/access.py`) before doing anyth
 
 The role in the request is checked against the data. A caller who claims a role
 they don't hold is refused. For actions, the student is read from the session
-record, never from the caller's arguments.
+record, never from the caller's arguments. Tool handlers are split into
+`service/read_tools.py` and `service/action_tools.py` (re-exported by
+`service/tools.py`).
 
 ## What I found in the data
 

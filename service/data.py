@@ -2,10 +2,10 @@ import json
 import os
 from pathlib import Path
 
-# The data folder sits inside the nested sde-intern-take-home-main folder
+# The data folder sits next to the service folder
 DATA_DIR = Path(os.environ.get(
     "ALCOVIA_DATA_DIR",
-    Path(__file__).resolve().parent.parent / "sde-intern-take-home-main" / "data",
+    Path(__file__).resolve().parent.parent / "data",
 ))
 
 FILES = {
