@@ -7,19 +7,34 @@ def can_access(data, caller_id, role, student_id):
 
     if role == "teen":
         # A teen is a real student, and may only act for themselves
-        is_student = any(s["student_id"] == caller for s in data["students"])
-        return is_student and caller == target
+        if caller != target:
+            return False
+        for student in data["students"]:
+            if student["student_id"] == caller:
+                return True
+        return False
 
     if role == "parent":
         # The parent must exist, and the student must be linked to them
-        parent = next((p for p in data["parents"] if p["parent_id"] == caller), None)
-        return parent is not None and target in parent["student_ids"]
+        for parent in data["parents"]:
+            if parent["parent_id"] == caller:
+                return target in parent["student_ids"]
+        return False
 
     if role == "coach":
         # The coach must exist, and must be the student's assigned coach
-        is_coach = any(c["coach_id"] == caller for c in data["coaches"])
-        student = next((s for s in data["students"] if s["student_id"] == target), None)
-        return is_coach and student is not None and student["coach_id"] == caller
+        coach_exists = False
+        for coach in data["coaches"]:
+            if coach["coach_id"] == caller:
+                coach_exists = True
+                break
+        if not coach_exists:
+            return False
+
+        for student in data["students"]:
+            if student["student_id"] == target:
+                return student["coach_id"] == caller
+        return False
 
     # Any other role (or a typo in the role) gets nothing
     return False

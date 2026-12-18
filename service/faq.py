@@ -23,12 +23,23 @@ def visible_faqs(faqs, role):
 
 def search(faqs, role, query):
     # Visible entries sharing at least one word with the query, best match first
-    words = {w for w in query.lower().split() if len(w) > 2}
+    words = set()
+    for word in query.lower().split():
+        if len(word) > 2:
+            words.add(word)
+
     hits = []
     for faq in visible_faqs(faqs, role):
         text = (faq["question"] + " " + faq["answer"]).lower()
-        score = sum(1 for w in words if w in text)
-        if score:
+        score = 0
+        for word in words:
+            if word in text:
+                score += 1
+        if score > 0:
             hits.append((score, faq))
+
     hits.sort(key=lambda h: -h[0])
-    return [faq for _, faq in hits]
+    results = []
+    for _, faq in hits:
+        results.append(faq)
+    return results
