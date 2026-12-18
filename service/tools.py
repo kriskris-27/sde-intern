@@ -211,3 +211,59 @@ def reschedule_session(data, caller_id, role, args):
         "start": session["start"], "duration_min": session["duration_min"],
         "status": session["status"], "summary": session.get("summary_for_family"),
     }}
+
+MAX_TEXT = 1000
+
+
+def _text(args, key):
+    # Required free text with a length limit
+    value = args.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ToolError("invalid_request", f"'{key}' is required.")
+    value = value.strip()
+    if len(value) > MAX_TEXT:
+        raise ToolError("invalid_request", f"'{key}' must be {MAX_TEXT} characters or fewer.")
+    return value
+
+
+def escalate_to_coach(data, caller_id, role, args):
+    _check_role(role)
+    student_id = _require(args, "student_id")
+    _check_student(data, caller_id, role, student_id)
+    reason = _text(args, "reason")
+    summary = _text(args, "summary")
+
+    # The coach comes from the student's record, never from the caller
+    student = next(s for s in data["students"] if s["student_id"] == student_id)
+    now = _now(data).isoformat()
+    task = {"task_id": f"T-{len(data['tasks']) + 1:04d}", "student_id": student_id,
+            "coach_id": student["coach_id"], "reason": reason, "summary": summary,
+            "created_by": caller_id, "created_at": now}
+
+    # Every check has passed. Store the task, then log it.
+    data["tasks"].append(task)
+    actions_log.append({"at": now, "caller_id": caller_id, "role": role,
+                        "tool": "escalate_to_coach", "args": args,
+                        "result": {"task_id": task["task_id"], "coach_id": task["coach_id"]}})
+
+    return {"task": {"task_id": task["task_id"], "student_id": student_id,
+                     "coach_id": task["coach_id"], "reason": reason}}
+
+
+def log_feedback(data, caller_id, role, args):
+    _check_role(role)
+    student_id = _require(args, "student_id")
+    _check_student(data, caller_id, role, student_id)
+    text = _text(args, "text")
+
+    now = _now(data).isoformat()
+    entry = {"feedback_id": f"FB-{len(data['feedback']) + 1:04d}", "student_id": student_id,
+             "text": text, "created_by": caller_id, "created_at": now}
+
+    # Stored as plain text. Nothing in it is ever executed or acted on.
+    data["feedback"].append(entry)
+    actions_log.append({"at": now, "caller_id": caller_id, "role": role,
+                        "tool": "log_feedback", "args": args,
+                        "result": {"feedback_id": entry["feedback_id"]}})
+
+    return {"feedback": {"feedback_id": entry["feedback_id"], "student_id": student_id}}

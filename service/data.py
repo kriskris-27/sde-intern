@@ -55,4 +55,8 @@ def load_all(data_dir=DATA_DIR):
             data[key] = [_normalize(r) for r in data[key]]
 
     data["sessions"] = _dedupe_sessions(data["sessions"])
+   
+
+    data["tasks"] = []     # created by escalate_to_coach
+    data["feedback"] = []  # created by log_feedback
     return data

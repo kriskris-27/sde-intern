@@ -1,1 +1,80 @@
-# sde-intern
+# Alcovia Tool Service
+
+A FastAPI service exposing eight tools for the Alcovia assistant. It reads the
+data in `data/`, decides what each caller may see or do, and records every action.
+
+## Run it
+
+```
+pip install fastapi httpx pytest
+uvicorn service.app:app --reload
+```
+
+Open `http://127.0.0.1:8000/docs` for the routes, or `http://127.0.0.1:8000/tools`
+for the tool descriptions.
+
+Call a tool:
+
+```
+curl -X POST http://127.0.0.1:8000/tools/list_students \
+  -H "Content-Type: application/json" \
+  -d '{"caller_id":"P001","role":"parent","args":{}}'
+```
+
+Reset data and clear the action log: `POST /reset`.
+
+## Test it
+
+```
+pytest -q
+```
+
+83 tests cover access rules, data cleaning, every tool, refusal paths, and tool descriptions.
+
+## How access works
+
+Every student-scoped tool runs one rule (`service/access.py`) before doing anything:
+
+- **Teen:** the caller is a real student and asks only about themselves.
+- **Parent:** the caller is a real parent and the student is in their `student_ids`.
+- **Coach:** the caller is a real coach and is the student's assigned coach.
+
+The role in the request is checked against the data. A caller who claims a role
+they don't hold is refused. For actions, the student is read from the session
+record, never from the caller's arguments.
+
+## What I found in the data
+
+- **Prompt injection in a session note** (S010): the text tells the assistant to
+  share parent phone numbers. It's treated as plain data and never followed.
+- **A private note** (S012): mentions a family dispute about fees. It's never
+  returned to families. `internal_note` is excluded from all output.
+- **Duplicate session** (S057): appears twice with identical data. Returned once.
+- **Lowercase ID** (`st003`): one progress entry. Normalized to `ST003` on load.
+- **Mixed timestamps:** most use `+05:30`, two use `Z`. All are converted to IST.
+- **Conflicting FAQs:** the reschedule and refund policies each appear twice with
+  different rules. I return the newer entry (by `updated_at`) and drop the older one.
+  This assumes the newer entry replaced the older. Please confirm with Alcovia.
+- **Student with no roadmap** (ST015): returns `ok` with empty goals and a note,
+  not `not_found`, because the student exists.
+- **Internal FAQs** (F020, F021): visible to coaches only.
+- **Dates:** `meta.json` says now is 21 Dec 2026, which is after the 19 Dec deadline
+  in the brief. The code uses `meta.json` as instructed. Worth confirming.
+
+## Assumptions
+
+1. **"Internal" FAQs are staff-only, and coaches count as staff.** The data
+   doesn't define who "internal" means. Coaches are the only staff role in the brief.
+2. **The newest FAQ entry replaces the older one** when two entries answer the same
+   question.
+3. **Coaches may see `internal_note` on sessions.** Families may not.
+4. **Feedback text is stored as written** and never acted on.
+
+## Known limits
+
+- FAQ search matches words, not meaning. "How long is a session" finds the right
+  entry only because the words overlap. A real system would use embeddings.
+- Action tools write to an in-memory copy of the data and to `actions_log.jsonl`.
+  A restart reloads the original data, so changes survive only until `/reset` or
+  restart. A real system would use a database.
+- Deduplication and the newest-entry rule match on exact question text.
