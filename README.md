@@ -1,7 +1,8 @@
 # Alcovia Tool Service
 
 A FastAPI service exposing eight tools for the Alcovia assistant. It reads the
-data in `data/`, decides what each caller may see or do, and records every action.
+data in `sde-intern-take-home-main/data/` (or `ALCOVIA_DATA_DIR` if set), decides
+what each caller may see or do, and records every action.
 
 ## Run it
 
@@ -29,7 +30,7 @@ Reset data and clear the action log: `POST /reset`.
 pytest -q
 ```
 
-83 tests cover access rules, data cleaning, every tool, refusal paths, and tool descriptions.
+87 tests cover access rules, data cleaning, every tool, refusal paths, `/reset`, and tool descriptions.
 
 ## How access works
 
@@ -67,7 +68,7 @@ record, never from the caller's arguments.
    doesn't define who "internal" means. Coaches are the only staff role in the brief.
 2. **The newest FAQ entry replaces the older one** when two entries answer the same
    question.
-3. **Coaches may see `internal_note` on sessions.** Families may not.
+3. **`internal_note` on sessions is excluded from all output** (including for coaches) to keep private operational notes out of assistant responses.
 4. **Feedback text is stored as written** and never acted on.
 
 ## Known limits
